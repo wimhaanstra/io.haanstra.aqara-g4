@@ -17,6 +17,8 @@ interface EventIds {
 }
 
 const RING_DEBOUNCE_MS = 3000;
+/** How long alarm_doorbell stays on after a press, so dashboards and capability Flows can react. */
+const RING_ALARM_MS = 5000;
 
 /** Resolution cap and bitrate per quality setting. Bitrate sets the packet rate, which is what costs CPU. */
 const VIDEO_QUALITY: Record<string, { maxHeight: number; maxBitrate: number }> = {
@@ -60,6 +62,7 @@ class DoorbellDevice extends Homey.Device {
     private ringImage?: Homey.Image;
     private ringSnapshot?: Promise<Buffer>;
     private lastRing = 0;
+    private ringResetTimer?: NodeJS.Timeout;
     private unavailableTimer?: NodeJS.Timeout;
     private perfTimer?: NodeJS.Timeout;
     private perfLast?: { cpu: NodeJS.CpuUsage; at: number; received: number; sent: number };
@@ -89,6 +92,10 @@ class DoorbellDevice extends Homey.Device {
                 this.error('Performance logging failed:', (error as Error).message);
             }
         }, 10000);
+
+        // Devices paired before alarm_doorbell existed get it now; it always starts off.
+        if (!this.hasCapability('alarm_doorbell')) await this.addCapability('alarm_doorbell').catch(this.error);
+        await this.setCapabilityValue('alarm_doorbell', false).catch(this.error);
 
         await this.setupImages();
         await this.setupVideo();
@@ -251,6 +258,14 @@ class DoorbellDevice extends Homey.Device {
         this.lastRing = now;
         this.log('Doorbell pressed');
 
+        // A capability that is on for a few seconds, for dashboards and "turned on" Flows.
+        if (this.ringResetTimer) this.homey.clearTimeout(this.ringResetTimer);
+        this.setCapabilityValue('alarm_doorbell', true).catch(this.error);
+        this.ringResetTimer = this.homey.setTimeout(() => {
+            this.ringResetTimer = undefined;
+            this.setCapabilityValue('alarm_doorbell', false).catch(this.error);
+        }, RING_ALARM_MS);
+
         // Grab the snapshot in the background; the Flow token reads it when someone uses it.
         this.ringSnapshot = this.fetchSnapshot();
         this.ringSnapshot.then(() => this.ringImage?.update()).catch((error) => this.error('Ring snapshot failed:', error.message));
@@ -408,6 +423,7 @@ class DoorbellDevice extends Homey.Device {
     private async shutdown() {
         clearTimeout(this.unavailableTimer);
         if (this.perfTimer) this.homey.clearInterval(this.perfTimer);
+        if (this.ringResetTimer) this.homey.clearTimeout(this.ringResetTimer);
         await this.rtsp?.stop();
         await this.hub?.stop();
         this.client?.stop();

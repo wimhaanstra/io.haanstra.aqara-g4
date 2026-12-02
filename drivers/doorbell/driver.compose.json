@@ -4,7 +4,7 @@
         "nl": "Aqara G4 Deurbel"
     },
     "class": "doorbell",
-    "capabilities": ["alarm_motion"],
+    "capabilities": ["alarm_doorbell", "alarm_motion"],
     "platforms": ["local"],
     "connectivity": ["lan"],
     "discovery": "hap",

@@ -1,0 +1,24 @@
+{
+    "type": "boolean",
+    "title": {
+        "en": "Doorbell pressed",
+        "nl": "Aangebeld"
+    },
+    "desc": {
+        "en": "Turns on when someone presses the doorbell and turns off again after a few seconds",
+        "nl": "Gaat aan wanneer iemand aanbelt en gaat na een paar seconden weer uit"
+    },
+    "getable": true,
+    "setable": false,
+    "uiComponent": "sensor",
+    "icon": "/drivers/doorbell/assets/icon.svg",
+    "insights": true,
+    "insightsTitleTrue": {
+        "en": "Doorbell pressed",
+        "nl": "Aangebeld"
+    },
+    "insightsTitleFalse": {
+        "en": "Doorbell idle",
+        "nl": "Niet aangebeld"
+    }
+}
